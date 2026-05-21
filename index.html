@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkipLine Service Details</title>
+    <!-- Load FontAwesome for Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            corePlugins: {
+                preflight: true, // Safe to keep true since this runs in its own iframe isolated from Divi/Ticketspice
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: transparent;
+            margin: 0;
+            padding: 0;
+            color: #fafafa;
+        }
+        
+        #skipline-service-tool button {
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        #skipline-service-tool .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        #skipline-service-tool .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Custom Scrollbar for chat */
+        #skipline-service-tool .chat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        #skipline-service-tool .chat-scroll::-webkit-scrollbar-track {
+            background: #18181b; /* Zinc 900 */
+        }
+        #skipline-service-tool .chat-scroll::-webkit-scrollbar-thumb {
+            background: #3f3f46; /* Zinc 700 */
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-black/10">
+
+    <div id="skipline-service-tool" class="flex flex-col items-center p-2 sm:p-4 w-full max-w-5xl mx-auto">
+        <main class="w-full bg-zinc-900 rounded-2xl shadow-2xl overflow-hidden border border-zinc-800">
+            
+            <!-- Header -->
+            <header class="bg-black p-6 sm:p-8 border-b border-zinc-800 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 to-red-700"></div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2 tracking-tight">Round-Trip Service Details</h2>
+                <p class="text-zinc-400 text-xs sm:text-sm max-w-xl mx-auto m-0">
+                    Everything you need to know about your SkipLine Parties Commonwealth Stadium shuttle. Choose a tab below to explore.
+                </p>
+            </header>
+
+            <!-- AI Search/Chat Bar -->
+            <div id="ai-prompt-container" style="display: block;" class="p-4 sm:px-6 border-b border-zinc-800 bg-zinc-900/80">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold text-white m-0 flex items-center gap-2">
+                        <i class="fas fa-sparkles text-red-500 animate-pulse"></i> Ask the SkipLine Parties AI
+                    </h3>
+                    <span class="bg-red-500/20 text-red-400 text-[10px] px-2 py-0.5 rounded-full border border-red-500/30">Beta</span>
+                </div>
+                
+                <div class="bg-black rounded-xl border border-zinc-800 flex flex-col overflow-hidden relative shadow-inner">
+                    <!-- Chat log (hidden initially to save space) -->
+                    <div id="chat-log" style="display: none;" class="p-4 overflow-y-auto chat-scroll space-y-4 max-h-[220px] border-b border-zinc-800 bg-black">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shrink-0">
+                                <i class="fas fa-robot text-white text-xs"></i>
+                            </div>
+                            <div class="bg-zinc-900 text-zinc-200 p-3 rounded-2xl rounded-tl-none border border-zinc-800 text-sm max-w-[85%] leading-relaxed">
+                                Hi there! I am the SkipLine Parties assistant. How can I help you with your Commonwealth Stadium shuttle today?
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Input Area -->
+                    <div class="p-2 bg-zinc-900/50">
+                        <form id="chat-form" class="flex gap-2 m-0" onsubmit="handleChatSubmit(event)">
+                            <input type="text" id="chat-input" placeholder="Type your question here..." class="flex-1 bg-black border border-zinc-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-colors text-sm m-0" required autocomplete="off">
+                            <button type="submit" id="send-btn" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2 rounded-lg transition-colors flex items-center justify-center cursor-pointer border-0 m-0 text-sm">
+                                Ask
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex flex-wrap gap-1.5 p-3 border-b border-zinc-800 bg-zinc-900/50">
+                <button onclick="switchTab('map')" id="tab-map" class="flex-1 min-w-[100px] py-2 px-2 text-center font-semibold rounded-lg transition-all text-xs sm:text-sm shadow-sm border border-zinc-700 bg-black text-zinc-400 hover:bg-red-900/30 hover:text-red-500 hover:border-red-500">
+                    <i class="fas fa-map-location-dot mr-1"></i> Map & Locations
+                </button>
+                <button onclick="switchTab('pickup')" id="tab-pickup" class="flex-1 min-w-[100px] py-2 px-2 text-center font-semibold rounded-lg transition-all text-xs sm:text-sm shadow-sm border border-zinc-700 bg-black text-zinc-400 hover:bg-red-900/30 hover:text-red-500 hover:border-red-500">
+                    <i class="fas fa-bus mr-1"></i> Pick-up
+                </button>
+                <button onclick="switchTab('after')" id="tab-after" class="flex-1 min-w-[100px] py-2 px-2 text-center font-semibold rounded-lg transition-all text-xs sm:text-sm shadow-sm border border-zinc-700 bg-black text-zinc-400 hover:bg-red-900/30 hover:text-red-500 hover:border-red-500">
+                    <i class="fas fa-moon mr-1"></i> After Concert
+                </button>
+                <button onclick="switchTab('faq')" id="tab-faq" class="flex-1 min-w-[100px] py-2 px-2 text-center font-semibold rounded-lg transition-all text-xs sm:text-sm shadow-sm border border-zinc-700 bg-black text-zinc-400 hover:bg-red-900/30 hover:text-red-500 hover:border-red-500">
+                    <i class="fas fa-list-ul mr-1"></i> All FAQ
+                </button>
+            </nav>
+
+            <!-- Content Area -->
+            <div id="main-content-wrapper" class="p-4 sm:p-6">
+                
+                <!-- Pick-up Details Tab -->
+                <div id="content-pickup" class="tab-content space-y-4">
+                    <h3 class="text-xl font-bold mb-4 text-white">Pick-up Details</h3>
+                    <div id="pickup-container" class="space-y-3"></div>
+                </div>
+
+                <!-- After Concert Details Tab -->
+                <div id="content-after" class="tab-content space-y-4">
+                    <h3 class="text-xl font-bold mb-4 text-white">After Concert Details</h3>
+                    <div id="after-container" class="space-y-3"></div>
+                </div>
+
+                <!-- FAQ Tab -->
+                <div id="content-faq" class="tab-content space-y-4">
+                    <h3 class="text-xl font-bold mb-4 text-white">All Frequently Asked Questions</h3>
+                    <div id="faq-container" class="space-y-3"></div>
+                </div>
+
+                <!-- Map Tab -->
+                <div id="content-map" class="tab-content flex flex-col active">
+                    <h3 class="text-xl font-bold mb-4 text-white">Round Trip Locations</h3>
+                    
+                    <!-- AI Location Finder -->
+                    <div class="bg-zinc-800/50 p-4 rounded-xl border border-zinc-850 mb-6 shadow-inner">
+                        <h4 class="text-md font-semibold text-white mb-2 flex items-center gap-2">
+                            <i class="fas fa-location-crosshairs text-red-500"></i> Find Your Closest Pickup
+                        </h4>
+                        <p class="text-zinc-400 text-xs mb-3 leading-relaxed">Not sure which location is best? Enter your neighborhood or address, and our helper AI will find the closest staging point for you.</p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="address-input" placeholder="e.g., Windermere, Westmount, or your street..." class="flex-1 bg-black border border-zinc-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-red-500 text-xs m-0">
+                            <button onclick="findClosestLocation()" id="location-btn" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-lg transition-colors flex items-center justify-center cursor-pointer border-0 m-0 text-xs whitespace-nowrap">
+                                Find Closest Spot
+                            </button>
+                        </div>
+                        <div id="location-result" class="mt-3 text-xs text-zinc-300 hidden p-3 bg-black rounded-lg border border-zinc-800 leading-relaxed"></div>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div>
+                            <h4 class="text-lg font-semibold mb-1 text-red-500">Before the Concert</h4>
+                            <p class="text-zinc-400 mb-3 leading-relaxed text-xs sm:text-sm">
+                                Explore pickup locations below. These spots feature convenient parking and staging access. Note: Venue staff at these locations are not SkipLine employees and cannot assist with shuttle-specific questions.
+                            </p>
+                            <div class="w-full h-[350px] rounded-xl overflow-hidden border border-zinc-800 bg-zinc-800 relative">
+                                <iframe src="https://www.google.com/maps/d/embed?mid=1m89reDYvyQ-eXQ9_kdFmV2a4e9tjr6s&ehbc=2E312F" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-lg font-semibold mb-1 text-red-500">After the Concert</h4>
+                            <p class="text-zinc-400 mb-3 leading-relaxed text-xs sm:text-sm">
+                                Once the show wraps up, locate your bus staging east along 112 Avenue (and optionally extending to 111 Avenue). Buses park double-wide; look for the LED flashing light matching your route wristband!
+                            </p>
+                            <img src="https://skiplineparties.com/wp-content/uploads/2026/05/COMMONWEALTH-DEPARTURE-MAP.png" alt="Commonwealth Departure Bus Staging Area Map" class="w-full max-w-xl mx-auto rounded-xl border border-zinc-800 shadow-md block cursor-pointer hover:opacity-85 transition-opacity" onclick="openLightbox(this.src)">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Fullscreen Image Lightbox -->
+            <div id="image-lightbox" class="fixed inset-0 z-[100] bg-black/95 hidden flex justify-center items-center p-4 cursor-pointer transition-opacity" onclick="closeLightbox()">
+                <button class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl focus:outline-none bg-transparent border-0 cursor-pointer" onclick="closeLightbox()">
+                    <i class="fas fa-times"></i>
+                </button>
+                <img id="lightbox-img" src="" class="max-w-full max-h-full object-contain rounded shadow-2xl cursor-default" onclick="event.stopPropagation()">
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- FAQ Data ---
+        const allFaqs = [
+            {
+                category: "pickup",
+                question: "When is my scheduled pick up?",
+                answer: "Currently all concert pick ups are scheduled for 5:30pm from the staging locations. Any changes, you will be notified of."
+            },
+            {
+                category: "pickup",
+                question: "Am I allowed to drink or bring alcohol on the bus?",
+                answer: "Unfortunately, no. The buses are not licensed for alcohol consumption. Snacks and non-alcoholic drinks are welcome."
+            },
+            {
+                category: "pickup",
+                question: "Commonwealth approved items and bags",
+                answer: "Commonwealth Stadium has a strict clear bag policy. You can bring a clear bag no larger than 12\" x 6\" x 12\", or a small clutch purse (max 4.5\" x 6.5\"). Backpacks, large purses, and oversized bags are not allowed inside. For a full list of approved and prohibited items, please check the <a href='https://www.edmonton.ca/attractions_events/commonwealth_stadium/stadium-policies' target='_blank' class='text-red-500 underline hover:text-red-400'>official Commonwealth Stadium policies page</a>."
+            },
+            {
+                category: "pickup",
+                question: "When do I need to arrive at the pickup spot?",
+                answer: "Plan to arrive at least 30 minutes before your scheduled bus time. Once the buses arrive, you can get registered by the drivers, and get your wristband. Expect to leave shortly after the bus arrival."
+            },
+            {
+                category: "pickup",
+                question: "How do I get my wristband?",
+                answer: "Once the buses arrive, the driver will register you and provide you a wristband. Have your ticket ready to show them. You absolutely need a wristband to board the bus, so make sure you do not skip this step!"
+            },
+            {
+                category: "pickup",
+                question: "Can the venue staff help me with questions about the bus?",
+                answer: "No, they cannot. We chose our pickup locations because they offer great parking, food, and drinks, but SkipLine Parties is not officially affiliated with them. The venue staff will not be able to answer questions about the shuttle service."
+            },
+            {
+                category: "pickup",
+                question: "What is the QR code on my wristband for?",
+                answer: "The QR code lets you access all this shuttle information right on your phone. Plus, if you bought tickets for your whole group, have your friends scan the code so they can register for free perks, like a complimentary pub crawl voucher."
+            },
+            {
+                category: "pickup",
+                question: "When will the bus leave for the stadium?",
+                answer: "Currently, all concert pickups are scheduled for 5:30 PM. We align our timing with the stadium's gate opening times because security lines are notoriously long. Arriving early ensures you have time to get food, buy merch, and find your seats without rushing. If the 5:30 PM time changes, we will reach out to let you know."
+            },
+            {
+                category: "pickup",
+                question: "What if the bus is running late?",
+                answer: "Traffic and construction happen, and some routes have extra stops to make. Because of this, arrival and departure times can vary. Please only contact SkipLine Parties if your vehicle is more than 30 minutes late."
+            },
+            {
+                category: "after",
+                question: "Where do I find my bus after the show?",
+                answer: "Buses will be staged facing east along 112 Avenue, and the line might extend down to 111 Avenue. They will not be parked all together in one group, and your bus likely will not be in the exact same spot where it dropped you off.<br><br><div class=\"flex justify-center w-full\"><img src=\"https://skiplineparties.com/wp-content/uploads/2026/05/COMMONWEALTH-DEPARTURE-MAP.png\" alt=\"Bus Staging Area Map\" class=\"w-full max-w-lg rounded-lg border border-zinc-700 mt-2 shadow-md cursor-pointer hover:opacity-80 transition-opacity\" onclick=\"openLightbox(this.src)\"></div>"
+            },
+            {
+                category: "after",
+                question: "How do I know which bus is mine?",
+                answer: "Look for two things: A clear SkipLine Parties sign in the window, and a flashing light in the window that exactly matches the color of your wristband."
+            },
+            {
+                category: "after",
+                question: "Where exactly do they park on the avenue?",
+                answer: "Buses park side by side in two lanes along 112 and 111 Avenue. Make sure you check both lanes, as buses park in two lanes, and might not be right up against the sidewalk.<br><br><div class=\"flex justify-center w-full\"><img src=\"https://skiplineparties.com/wp-content/uploads/2026/05/COMMONWEALTH-DEPARTURE-MAP.png\" alt=\"Bus Staging Area Map\" class=\"w-full max-w-lg rounded-lg border border-zinc-700 mt-2 shadow-md cursor-pointer hover:opacity-80 transition-opacity\" onclick=\"openLightbox(this.src)\"></div>"
+            },
+            {
+                category: "after",
+                question: "Do I have to get back on the exact same bus with the same driver?",
+                answer: "No! You just need to get on a bus that is designated for your specific route. Any bus with a flashing light matching your wristband color is heading to your drop-off location. Just remember that your ticket does not give you access to just any bus. You must stick to your reserved route."
+            },
+            {
+                category: "after",
+                question: "How long will the buses wait after the concert?",
+                answer: "Buses will load and depart up to 30 minutes after the concert ends. Please head to the buses as soon as the show is over. SkipLine Parties is not responsible if you miss your departure time or board the wrong bus."
+            },
+            {
+                category: "after",
+                question: "Can I get on the bus going home without my wristband?",
+                answer: "No, admission to the return buses is strictly prohibited without your wristband. Keep it on all night!"
+            }
+        ];
+
+        // --- Render Accordions ---
+        function renderAccordion(containerId, faqList, prefix) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = ''; 
+            
+            faqList.forEach((faq, index) => {
+                const item = document.createElement('div');
+                item.className = 'bg-black border border-zinc-800 rounded-lg overflow-hidden transition-all duration-200';
+                
+                const header = document.createElement('button');
+                header.className = 'w-full px-5 py-4 flex items-center justify-between text-left focus:outline-none hover:bg-zinc-900 transition-colors border-0 bg-transparent cursor-pointer';
+                header.onclick = () => toggleFaq(prefix, index);
+                
+                const title = document.createElement('span');
+                title.className = 'font-semibold text-zinc-200 pr-4 text-xs sm:text-sm';
+                title.innerText = faq.question;
+                
+                const icon = document.createElement('i');
+                icon.id = `${prefix}-icon-${index}`;
+                icon.className = 'fas fa-chevron-down text-red-500 transition-transform duration-300 text-xs';
+                
+                header.appendChild(title);
+                header.appendChild(icon);
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.id = `${prefix}-content-${index}`;
+                contentDiv.className = 'px-5 py-0 max-h-0 overflow-hidden transition-all duration-300 ease-in-out opacity-0';
+                
+                const contentText = document.createElement('div');
+                contentText.className = 'pb-4 text-zinc-400 text-xs sm:text-sm leading-relaxed m-0';
+                contentText.innerHTML = faq.answer;
+                
+                contentDiv.appendChild(contentText);
+                item.appendChild(header);
+                item.appendChild(contentDiv);
+                container.appendChild(item);
+            });
+        }
+
+        function toggleFaq(prefix, index) {
+            const content = document.getElementById(`${prefix}-content-${index}`);
+            const icon = document.getElementById(`${prefix}-icon-${index}`);
+            const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
+            
+            document.querySelectorAll(`[id^="${prefix}-content-"]`).forEach(el => {
+                el.style.maxHeight = '0px';
+                el.style.opacity = '0';
+            });
+            document.querySelectorAll(`[id^="${prefix}-icon-"]`).forEach(el => {
+                el.style.transform = 'rotate(0deg)';
+            });
+
+            if (!isOpen) {
+                content.style.maxHeight = content.scrollHeight + 'px';
+                content.style.opacity = '1';
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // Initial render
+        const pickupFaqs = allFaqs.filter(faq => faq.category === 'pickup');
+        const afterFaqs = allFaqs.filter(faq => faq.category === 'after');
+
+        renderAccordion('pickup-container', pickupFaqs, 'pickup');
+        renderAccordion('after-container', afterFaqs, 'after');
+        renderAccordion('faq-container', allFaqs, 'faq');
+
+        // --- Tab Switching Logic ---
+        function switchTab(tabId) {
+            document.querySelectorAll('#skipline-service-tool .tab-content').forEach(el => el.classList.remove('active'));
+            
+            document.querySelectorAll('#skipline-service-tool nav button').forEach(el => {
+                el.classList.remove('text-red-500', 'border-red-500', 'bg-red-500/10');
+                el.classList.add('text-zinc-400', 'border-zinc-700', 'bg-black', 'hover:bg-red-900/30', 'hover:text-red-500', 'hover:border-red-500');
+            });
+
+            const clickedTab = document.getElementById(`tab-${tabId}`);
+            if (clickedTab) {
+                document.getElementById(`content-${tabId}`).classList.add('active');
+                clickedTab.classList.remove('text-zinc-400', 'border-zinc-700', 'bg-black', 'hover:bg-red-900/30', 'hover:text-red-500', 'hover:border-red-500');
+                clickedTab.classList.add('text-red-500', 'border-red-500', 'bg-red-500/10');
+            }
+        }
+
+        // --- AI Chat Logic (Gemini API) ---
+        const apiKey = "AIzaSyB9b20ViSup-pBK_aOqnNZyJ1IhvcvqjKY"; 
+        const faqContextString = allFaqs.map(f => `Q: ${f.question}\n${f.answer}`).join("\n\n");
+        const systemPrompt = `You are a helpful customer service representative for SkipLine Parties + Limo. 
+You are answering questions about the shuttle bus service for a Commonwealth Stadium event.
+Always write like a real human, professional yet natural, as if explaining to a smart friend over coffee. Avoid buzzwords, corporate jargon, and em dashes. Never sound like a press release, but instead be clear, direct, conversational, and real.
+ONLY use the following information to answer the user's questions. If the answer is not in this information, politely inform them that they should reach out to SkipLine Parties directly for that specific detail.
+
+INFORMATION CONTEXT:
+${faqContextString}`;
+
+        const chatLog = document.getElementById('chat-log');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        let isWaiting = false;
+        let autoDetectedModel = null;
+        let isDetectingModel = false;
+
+        // --- Lightbox Logic ---
+        function openLightbox(src) {
+            const lightbox = document.getElementById('image-lightbox');
+            const img = document.getElementById('lightbox-img');
+            img.src = src;
+            lightbox.classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('image-lightbox');
+            lightbox.classList.add('hidden');
+        }
+
+        // --- Shared Model Detection Logic ---
+        async function getLatestModel() {
+            if (autoDetectedModel) return autoDetectedModel;
+            if (isDetectingModel) return "gemini-1.5-flash"; // updated default
+            if (!apiKey) return "gemini-1.5-flash";
+
+            isDetectingModel = true;
+            try {
+                const modelCheck = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+                const modelData = await modelCheck.json();
+                
+                const availableFlash = modelData.models.find(m => 
+                    m.name.includes("flash") && 
+                    m.supportedGenerationMethods && 
+                    m.supportedGenerationMethods.includes("generateContent")
+                );
+                
+                if (availableFlash) {
+                    autoDetectedModel = availableFlash.name.replace('models/', '');
+                } else {
+                    autoDetectedModel = "gemini-1.5-flash"; 
+                }
+            } catch (e) {
+                console.error("Model detection skipped, using fallback.");
+                autoDetectedModel = "gemini-1.5-flash"; 
+            }
+            isDetectingModel = false;
+            return autoDetectedModel;
+        }
+
+        // --- AI Map Location Finder ---
+        async function findClosestLocation() {
+            const input = document.getElementById('address-input').value.trim();
+            const resultDiv = document.getElementById('location-result');
+            const btn = document.getElementById('location-btn');
+
+            if (!input) return;
+
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerHTML = '<i class="fas fa-spinner fa-spin text-red-500 mr-2"></i> Finding matching transit point...';
+            btn.disabled = true;
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const pickupLocationsList = `
+            - Downtown Edmonton: The Canadian Brewhouse (10338 109 St NW)
+            - Central Edmonton - Whyte Ave: MKT Fresh Food Beer Market (8101 Gateway Blvd NW)
+            - Edmonton South - Southcommon: LOCAL Public Eatery (1820 99 St NW)
+            - South Edmonton - Ellerslie: Central Social Hall (10014 12 Ave SW)
+            - Southwest Edmonton - Windermere: Browns Socialhouse (5210 Windermere Blvd)
+            - West Edmonton - Mayfield: JOEY (130 Mayfield Common NW)
+            - North Edmonton - Namao Center: Boston Pizza (16521 97th Street NW)
+            - Northeast Edmonton - Manning: Boston Pizza (15541 37 St NW)
+            - East Edmonton - Capilano: Boston Pizza (5515 101 Ave NW)
+            - Sherwood Park Baseline: LOCAL Public Eatery (222 Baseline Rd)
+            - St. Albert: Central Social Hall (525 St Albert Trl)
+            - Fort Saskatchewan: Original Joe's (9372 Southfort Dr)
+            - Spruce Grove: State & Main (151 Century Crossing)
+            - Stony Plain: Original Joe's (4300 S Park Dr)
+            - Leduc: Original Joe's (5411 Discovery Way)
+            - Nisku: Blackjacks Roadhouse (2110 Sparrow Dr)
+            - Beaumont: Original Joe's (6410 50 St)
+            `;
+
+            const locationPrompt = `You are a helpful local guide for SkipLine Parties in Edmonton, Alberta.
+            The guest is currently located near: "${input}".
+            
+            Our available shuttle pickup zones are:
+            ${pickupLocationsList}
+            
+            Based strictly on Edmonton geography, which of these exact zones is the closest and most convenient for them? 
+            Respond in 1 or 2 conversational, helpful sentences. Be direct and friendly. Do not use em dashes.`;
+
+            try {
+                const modelToUse = await getLatestModel();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: locationPrompt }] }]
+                    })
+                });
+
+                if (!response.ok) throw new Error("Could not connect to AI.");
+
+                const data = await response.json();
+                const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                resultDiv.innerHTML = `<strong class="text-white">Our Recommendation:</strong> ${aiResponse}`;
+            } catch (error) {
+                resultDiv.innerHTML = "I am having trouble checking the map right now. Please explore the map below to find the best spot!";
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function addMessageToLog(message, isUser = false) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex items-start gap-3 ${isUser ? 'flex-row-reverse' : ''}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isUser ? 'bg-zinc-800' : 'bg-red-600'}`;
+            avatar.innerHTML = isUser ? '<i class="fas fa-user text-zinc-300 text-xs"></i>' : '<i class="fas fa-robot text-white text-xs"></i>';
+            
+            const bubble = document.createElement('div');
+            bubble.className = `p-3 text-xs max-w-[85%] leading-relaxed ${isUser ? 'bg-red-600 text-white font-semibold rounded-2xl rounded-tr-none' : 'bg-zinc-900 text-zinc-200 rounded-2xl rounded-tl-none border border-zinc-800'}`;
+            bubble.innerText = message;
+            
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(bubble);
+            chatLog.appendChild(msgDiv);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function setTypingIndicator(show) {
+            if (show) {
+                const typingDiv = document.createElement('div');
+                typingDiv.id = 'typing-indicator';
+                typingDiv.className = 'flex items-start gap-3';
+                typingDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shrink-0">
+                        <i class="fas fa-robot text-white text-xs"></i>
+                    </div>
+                    <div class="bg-zinc-900 p-3 rounded-2xl rounded-tl-none border border-zinc-800 flex items-center gap-1 h-[42px]">
+                        <div class="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce"></div>
+                        <div class="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                        <div class="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    </div>
+                `;
+                chatLog.appendChild(typingDiv);
+                chatLog.scrollTop = chatLog.scrollHeight;
+            } else {
+                const indicator = document.getElementById('typing-indicator');
+                if (indicator) indicator.remove();
+            }
+        }
+
+        async function handleChatSubmit(e) {
+            e.preventDefault();
+            if (isWaiting) return;
+            
+            const userText = chatInput.value.trim();
+            if (!userText) return;
+
+            const logDisplay = document.getElementById('chat-log');
+            if (logDisplay.style.display === 'none') {
+                logDisplay.style.display = 'block';
+            }
+
+            addMessageToLog(userText, true);
+            chatInput.value = '';
+            isWaiting = true;
+            setTypingIndicator(true);
+            chatInput.disabled = true;
+            sendBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            try {
+                if (!apiKey) {
+                    setTimeout(() => {
+                        setTypingIndicator(false);
+                        addMessageToLog("I am currently in setup mode. Please refer to the FAQ tab or reach out to SkipLine Parties directly for answers!");
+                        resetChatState();
+                    }, 1000);
+                    return;
+                }
+
+                const modelToUse = await getLatestModel();
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${apiKey}`;
+                
+                const payload = {
+                    contents: [{ parts: [{ text: userText }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error("Google API Details:", errorText);
+                    
+                    let errorMessage = `API error ${response.status}`;
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        if (errorJson.error && errorJson.error.message) {
+                            errorMessage = errorJson.error.message;
+                        }
+                    } catch (e) {}
+                    throw new Error(errorMessage);
+                }
+
+                const data = await response.json();
+                const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                setTypingIndicator(false);
+                if (aiResponse) {
+                    addMessageToLog(aiResponse);
+                } else {
+                    addMessageToLog("I'm having a little trouble formatting the response right now. Please check the FAQ tab!");
+                }
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                setTypingIndicator(false);
+                addMessageToLog(`Google Connection Error: ${error.message}. Please check the FAQ tab for now!`);
+            } finally {
+                resetChatState();
+            }
+        }
+
+        function resetChatState() {
+            isWaiting = false;
+            chatInput.disabled = false;
+            chatInput.focus();
+            sendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        // Keep 'map' active by default
+        window.onload = function() {
+            switchTab('map');
+        }
+    </script>
+</body>
+</html>
